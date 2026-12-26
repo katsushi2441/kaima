@@ -460,8 +460,18 @@ function ka_rate_ok($ip, $n = 1) {
 
 /* ================= 認証 ================= */
 
+/** この置き場を表す印。同じドメインに会社ごとにいくつも置いたとき、ログインが混ざらないように使う。 */
+function ka_place_id() { return hash('sha256', __DIR__); }
+
+/** 別の置き場で作られたログインは使わない（元のログインは消さずに、新しい空のセッションに替える）。 */
+function ka_session_place() {
+    if (isset($_SESSION['ka_place']) && $_SESSION['ka_place'] === ka_place_id()) { return; }
+    if (!empty($_SESSION)) { session_regenerate_id(false); $_SESSION = array(); }
+    $_SESSION['ka_place'] = ka_place_id();
+}
+
 function ka_session_start() {
-    if (session_status() === PHP_SESSION_NONE) { session_name('KAIMASESSID'); session_start(); }
+    if (session_status() === PHP_SESSION_NONE) { session_name('KAIMASESSID' . substr(ka_place_id(), 0, 12)); session_start(); ka_session_place(); }
 }
 function ka_logged_in() { ka_session_start(); return !empty($_SESSION['ka_ok']); }
 function ka_try_login($pw) {
